@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, DragStartEvent, DragOverEvent, useDroppable, DragOverlay } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
-import { Plus, Sun, Moon, GripVertical, Check, Trash2 } from 'lucide-react';
+import { Plus, Sun, Moon, GripVertical, Check, Trash2, Inbox, ListTodo } from 'lucide-react';
 import clsx from 'clsx';
 import { useTheme } from './ThemeProvider';
 import { TaskItem } from './TaskItem';
@@ -12,16 +12,20 @@ import * as styles from './TaskManager.css';
 export interface Task {
   id: string;
   title: string;
-  status: 'backlog' | 'current';
+  status: 'backlog' | 'current' | 'completed';
   isCompleted: boolean;
 }
 
-function DroppableColumn({ id, title, tasks, children, toggleComplete, removeTask, inputComponent, isTarget }: { id: string; title: string; tasks: Task[]; children?: React.ReactNode; toggleComplete: (id: string) => void; removeTask: (id: string) => void; inputComponent?: React.ReactNode; isTarget?: boolean }) {
+type ColumnVariant = 'neutral' | 'primary' | 'success';
+
+function DroppableColumn({ id, title, tasks, children, toggleComplete, removeTask, inputComponent, isTarget, variant = 'neutral' }: { id: string; title: string; tasks: Task[]; children?: React.ReactNode; toggleComplete: (id: string) => void; removeTask: (id: string) => void; inputComponent?: React.ReactNode; isTarget?: boolean; variant?: ColumnVariant }) {
   const { setNodeRef } = useDroppable({ id });
   
   return (
-    <div className={clsx(styles.boardColumn, isTarget && styles.boardColumnOver)}>
-      <div className={styles.columnTitle}>{title}</div>
+    <div className={clsx(styles.boardColumn, isTarget && styles.boardColumnOver[variant])}>
+      <div className={styles.columnTitle}>
+        {title} 
+      </div>
       <SortableContext id={id} items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
         <div ref={setNodeRef} className={styles.taskList}>
           {tasks.map(task => (
@@ -40,7 +44,7 @@ export function TaskManager() {
   const [inputTitle, setInputTitle] = useState('');
   const [mounted, setMounted] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [dragOrigin, setDragOrigin] = useState<'backlog' | 'current' | null>(null);
+  const [dragOrigin, setDragOrigin] = useState<'backlog' | 'current' | 'completed' | null>(null);
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
@@ -74,7 +78,16 @@ export function TaskManager() {
   };
 
   const toggleTaskCompletion = (id: string) => {
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, isCompleted: !t.isCompleted } : t));
+    setTasks(prev => prev.map(t => {
+      if (t.id === id) {
+        if (t.status === 'completed' || t.isCompleted) {
+          return { ...t, isCompleted: false, status: 'backlog' };
+        } else {
+          return { ...t, isCompleted: true, status: 'completed' };
+        }
+      }
+      return t;
+    }));
   };
 
   const removeTask = (id: string) => {
@@ -111,18 +124,22 @@ export function TaskManager() {
       if (activeIdx === -1) return prev;
 
       const activeTask = prev[activeIdx];
-      const isOverContainer = overId === 'backlog' || overId === 'current';
+      const isOverContainer = overId === 'backlog' || overId === 'current' || overId === 'completed';
       
       let destinationStatus = activeTask.status;
       if (isOverContainer) {
-        destinationStatus = overId as 'backlog' | 'current';
+        destinationStatus = overId as 'backlog' | 'current' | 'completed';
       } else if (overIdx >= 0) {
         destinationStatus = prev[overIdx].status;
       }
 
       if (activeTask.status !== destinationStatus) {
         const nextTasks = [...prev];
-        nextTasks[activeIdx] = { ...activeTask, status: destinationStatus };
+        nextTasks[activeIdx] = { 
+          ...activeTask, 
+          status: destinationStatus,
+          isCompleted: destinationStatus === 'completed'
+        };
 
         if (!isOverContainer && overIdx >= 0) {
           return arrayMove(nextTasks, activeIdx, overIdx);
@@ -159,6 +176,7 @@ export function TaskManager() {
 
   const backlogTasks = tasks.filter(t => t.status === 'backlog');
   const currentTasks = tasks.filter(t => t.status === 'current');
+  const completedTasks = tasks.filter(t => t.status === 'completed');
 
   return (
     <div className={styles.container}>
@@ -178,7 +196,8 @@ export function TaskManager() {
             tasks={backlogTasks} 
             toggleComplete={toggleTaskCompletion}
             removeTask={removeTask}
-            isTarget={!!activeId && dragOrigin === 'current' && backlogTasks.some(task => task.id === activeId)}
+            isTarget={!!activeId && dragOrigin !== 'backlog' && backlogTasks.some(task => task.id === activeId)}
+            variant="neutral"
             inputComponent={
               <form onSubmit={addTask} className={styles.inputForm}>
                 <input
@@ -193,7 +212,17 @@ export function TaskManager() {
                 </button>
               </form>
             }
-          />
+          >
+            {backlogTasks.length === 0 && (
+              <div className={styles.emptyStateContainer.neutral}>
+                <div className={styles.emptyStateIcon.neutral}>
+                  <ListTodo size={48} strokeWidth={1.5} />
+                </div>
+                <div className={styles.emptyStateTitle}>All caught up!</div>
+                <div className={styles.emptyStateSubtitle}>Add some tasks below<br/>to start your flow.</div>
+              </div>
+            )}
+          </DroppableColumn>
 
           <DroppableColumn 
             id="current" 
@@ -201,11 +230,36 @@ export function TaskManager() {
             tasks={currentTasks} 
             toggleComplete={toggleTaskCompletion}
             removeTask={removeTask}
-            isTarget={!!activeId && dragOrigin === 'backlog' && currentTasks.some(task => task.id === activeId)}
+            variant="primary"
+            isTarget={!!activeId && dragOrigin !== 'current' && currentTasks.some(task => task.id === activeId)}
           >
             {currentTasks.length === 0 && (
-              <div className={styles.emptyStateContainer}>
-                Drag tasks here to focus 🚀
+              <div className={styles.emptyStateContainer.neutral}>
+                <div className={styles.emptyStateIcon.neutral}>
+                  <Inbox size={48} strokeWidth={1.5} />
+                </div>
+                <div className={styles.emptyStateTitle}>Nothing here yet 🚀</div>
+                <div className={styles.emptyStateSubtitle}>Drag your next task here.<br/>Let&apos;s get focused.</div>
+              </div>
+            )}
+          </DroppableColumn>
+
+          <DroppableColumn
+            id="completed"
+            title="Completed 🎉"
+            tasks={completedTasks}
+            toggleComplete={toggleTaskCompletion}
+            removeTask={removeTask}
+            isTarget={!!activeId && dragOrigin !== 'completed' && completedTasks.some(task => task.id === activeId)}
+            variant="success"
+          >
+            {completedTasks.length === 0 && (
+              <div className={styles.emptyStateContainer.success}>
+                <div className={styles.emptyStateIcon.success}>
+                  <Check size={48} strokeWidth={1.5} />
+                </div>
+                <div className={styles.emptyStateTitle}>Done!</div>
+                <div className={styles.emptyStateSubtitle}>Watch your progress ✓</div>
               </div>
             )}
           </DroppableColumn>

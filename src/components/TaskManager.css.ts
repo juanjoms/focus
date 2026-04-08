@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { style, styleVariants } from '@vanilla-extract/css';
 import { vars } from '@/styles/theme.css';
 
 export const container = style({
@@ -54,11 +54,25 @@ export const boardColumn = style({
   minHeight: 0,
 });
 
-export const boardColumnOver = style({
-  borderColor: vars.colors.primary,
-  boxShadow: `0 0 0 2px ${vars.colors.primary}40, ${vars.shadows.panel}`,
-  backgroundColor: vars.colors.backgroundPanelHover,
-  transform: 'scale(1.005)',
+export const boardColumnOver = styleVariants({
+  neutral: {
+    borderColor: vars.colors.primaryHover,
+    boxShadow: `0 0 0 2px ${vars.colors.primaryHover}40, ${vars.shadows.panel}`,
+    backgroundColor: vars.colors.backgroundPanelHover,
+    transform: 'scale(1.005)',
+  },
+  primary: {
+    borderColor: vars.colors.primary,
+    boxShadow: `0 4px 20px ${vars.colors.primary}60, ${vars.shadows.panel}`,
+    backgroundColor: vars.colors.panelFocusHover,
+    transform: 'scale(1.01)',
+  },
+  success: {
+    borderColor: vars.colors.success,
+    boxShadow: `0 0 0 2px ${vars.colors.success}40, ${vars.shadows.panel}`,
+    backgroundColor: `${vars.colors.success}10`,
+    transform: 'scale(1.005)',
+  }
 });
 
 export const columnTitle = style({
@@ -71,13 +85,71 @@ export const columnTitle = style({
   justifyContent: 'space-between',
 });
 
-export const emptyStateContainer = style({
-  padding: '2rem',
-  textAlign: 'center',
-  color: vars.colors.textMuted,
-  border: `2px dashed ${vars.colors.border}`,
-  borderRadius: vars.radii.md,
-  marginTop: vars.space.md,
+export const emptyStateContainer = styleVariants({
+  neutral: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    padding: '3rem 2rem',
+    textAlign: 'center',
+    color: vars.colors.textMuted,
+    border: `2px dashed ${vars.colors.border}`,
+    backgroundColor: vars.colors.panelBacklog,
+    borderRadius: vars.radii.md,
+    marginTop: vars.space.md,
+  },
+  primary: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    padding: '3rem 2rem',
+    textAlign: 'center',
+    color: vars.colors.primary,
+    border: `2px dashed ${vars.colors.primary}`,
+    backgroundColor: vars.colors.panelFocus,
+    borderRadius: vars.radii.md,
+    marginTop: vars.space.md,
+  },
+  success: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    padding: '3rem 2rem',
+    textAlign: 'center',
+    color: vars.colors.success,
+    border: `2px dashed ${vars.colors.success}`,
+    backgroundColor: vars.colors.panelCompleted,
+    borderRadius: vars.radii.md,
+    marginTop: vars.space.md,
+  }
+});
+
+export const emptyStateIcon = styleVariants({
+  neutral: {
+    color: vars.colors.textMuted,
+    marginBottom: vars.space.sm,
+  },
+  primary: {
+    color: vars.colors.primary,
+    marginBottom: vars.space.sm,
+    filter: `drop-shadow(0 0 8px ${vars.colors.primary}80)`,
+  },
+  success: {
+    color: vars.colors.success,
+    marginBottom: vars.space.sm,
+    filter: `drop-shadow(0 0 8px ${vars.colors.success}80)`,
+  }
+});
+
+export const emptyStateTitle = style({
+  fontSize: '1.25rem',
+  fontWeight: 600,
+  marginBottom: vars.space.xs,
+});
+
+export const emptyStateSubtitle = style({
+  fontSize: '0.875rem',
+  opacity: 0.8,
 });
 
 export const taskList = style({

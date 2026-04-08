@@ -12,6 +12,10 @@ export const vars = createThemeContract({
     border: null,
     danger: null,
     success: null,
+    panelBacklog: null,
+    panelFocus: null,
+    panelCompleted: null,
+    panelFocusHover: null,
   },
   shadows: {
     panel: null,
@@ -60,6 +64,10 @@ export const darkTheme = createTheme(vars, {
     border: '#1E293B',
     danger: '#EF4444',
     success: '#10B981',
+    panelBacklog: '#0F172A',
+    panelFocus: '#0A2540',
+    panelCompleted: '#052E1B',
+    panelFocusHover: '#0C2E4A',
   },
   shadows: {
     panel: '0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.5)',
@@ -80,6 +88,10 @@ export const lightTheme = createTheme(vars, {
     border: '#E2E8F0',
     danger: '#DC2626',
     success: '#059669',
+    panelBacklog: '#F8FAFC',
+    panelFocus: '#F0F9FF',
+    panelCompleted: '#ECFDF5',
+    panelFocusHover: '#E0F2FE',
   },
   shadows: {
     panel: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05)',
